@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Music Database</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07080d;
+      --panel: rgba(13, 16, 28, 0.82);
+      --panel-2: rgba(18, 22, 38, 0.92);
+      --line: rgba(107, 255, 232, 0.24);
+      --text: #f6f8ff;
+      --muted: #9aa5c3;
+      --cyan: #00f5ff;
+      --pink: #ff2bd6;
+      --lime: #c7ff38;
+      --amber: #ffb238;
+      --danger: #ff4f73;
+      --shadow: 0 0 22px rgba(0, 245, 255, 0.28), 0 0 46px rgba(255, 43, 214, 0.14);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(circle at 16% 10%, rgba(0, 245, 255, 0.19), transparent 32%),
+        radial-gradient(circle at 84% 12%, rgba(255, 43, 214, 0.18), transparent 30%),
+        linear-gradient(135deg, #05060a 0%, #0b1022 50%, #06070d 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 82%);
+    }
+
+    .led-rail {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 7px;
+      background: linear-gradient(var(--cyan), var(--pink), var(--lime), var(--cyan));
+      box-shadow: 0 0 18px var(--cyan), 0 0 28px var(--pink);
+      animation: pulse 2.4s ease-in-out infinite;
+      z-index: 3;
+    }
+
+    @keyframes pulse {
+      50% { filter: brightness(1.65); }
+    }
+
+    .app {
+      width: min(1440px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 36px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: end;
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(12, 16, 30, 0.9), rgba(18, 13, 30, 0.78));
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::after {
+      content: "";
+      position: absolute;
+      inset: auto -10% -42px 18%;
+      height: 96px;
+      background: linear-gradient(90deg, transparent, rgba(0, 245, 255, 0.35), rgba(255, 43, 214, 0.38), transparent);
+      filter: blur(20px);
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--lime);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.15rem, 6vw, 5.4rem);
+      line-height: 0.92;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      text-shadow: 0 0 22px rgba(0, 245, 255, 0.48), 0 0 38px rgba(255, 43, 214, 0.38);
+    }
+
+    .lead {
+      max-width: 780px;
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 120px);
+      gap: 10px;
+      z-index: 1;
+    }
+
+    .stat {
+      min-height: 88px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.8rem;
+      color: var(--cyan);
+      text-shadow: 0 0 18px rgba(0, 245, 255, 0.65);
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 220px auto auto;
+      gap: 12px;
+      margin: 18px 0;
+      align-items: center;
+    }
+
+    .view-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .view-tab {
+      min-height: 48px;
+      border-color: rgba(0, 245, 255, 0.22);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.78rem;
+    }
+
+    .view-tab.active {
+      border-color: var(--lime);
+      color: var(--lime);
+      background: rgba(199, 255, 56, 0.08);
+      box-shadow: 0 0 20px rgba(199, 255, 56, 0.16);
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid rgba(0, 245, 255, 0.24);
+      border-radius: 8px;
+      background: rgba(5, 8, 17, 0.86);
+      color: var(--text);
+      outline: none;
+      font: inherit;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    input,
+    select {
+      min-height: 46px;
+      padding: 0 14px;
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+      padding: 12px;
+      line-height: 1.45;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.12), 0 0 24px rgba(0, 245, 255, 0.2);
+      background: rgba(7, 11, 24, 0.96);
+    }
+
+    button {
+      min-height: 46px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 0 16px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 245, 255, 0.22);
+    }
+
+    .primary {
+      border-color: rgba(0, 245, 255, 0.6);
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.26), rgba(255, 43, 214, 0.24));
+      box-shadow: 0 0 22px rgba(0, 245, 255, 0.2);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .app-view {
+      display: none;
+    }
+
+    .app-view.active {
+      display: block;
+    }
+
+    .layout.app-view.active {
+      display: grid;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.24);
+      overflow: hidden;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      padding: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .category-list {
+      display: grid;
+      max-height: 660px;
+      overflow: auto;
+      padding: 8px;
+      gap: 6px;
+    }
+
+    .category-button {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      min-height: 42px;
+      text-align: left;
+      padding: 0 12px;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .category-button.active {
+      border-color: var(--pink);
+      background: rgba(255, 43, 214, 0.14);
+      box-shadow: 0 0 18px rgba(255, 43, 214, 0.2);
+    }
+
+    .count {
+      color: var(--cyan);
+      font-size: 0.76rem;
+      font-weight: 900;
+    }
+
+    .random-box {
+      margin-bottom: 18px;
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+      background:
+        linear-gradient(90deg, rgba(0, 245, 255, 0.12), transparent),
+        var(--panel-2);
+    }
+
+    .random-name {
+      margin: 0;
+      font-size: clamp(1.6rem, 4vw, 3.2rem);
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(0, 245, 255, 0.55), 0 0 28px rgba(255, 43, 214, 0.35);
+    }
+
+    .random-meta {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 18px;
+    }
+
+    .genre-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+      max-height: 650px;
+      overflow: auto;
+      padding: 16px;
+    }
+
+    .genre-card {
+      display: grid;
+      align-content: space-between;
+      min-height: 112px;
+      padding: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025));
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .genre-card:hover,
+    .genre-card.selected {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(0, 245, 255, 0.18);
+    }
+
+    .genre-card.selected {
+      border-color: var(--lime);
+      box-shadow: 0 0 22px rgba(199, 255, 56, 0.16);
+    }
+
+    .genre-card h3 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 0 8px;
+      border: 1px solid rgba(0, 245, 255, 0.22);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      background: rgba(0, 245, 255, 0.055);
+    }
+
+    .editor {
+      padding: 16px;
+    }
+
+    .editor h2 {
+      margin: 0 0 4px;
+      font-size: 1.45rem;
+      letter-spacing: 0;
+    }
+
+    .editor .sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      min-height: 38px;
+      padding: 0 8px;
+      font-size: 0.82rem;
+    }
+
+    .tab.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 245, 255, 0.1);
+    }
+
+    .form-page {
+      display: none;
+      gap: 12px;
+    }
+
+    .form-page.active {
+      display: grid;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .ghost-danger:hover {
+      border-color: var(--danger);
+      box-shadow: 0 0 18px rgba(255, 79, 115, 0.18);
+    }
+
+    .empty {
+      padding: 36px 16px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .notes-board {
+      padding: 16px;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .note-card {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid rgba(0, 245, 255, 0.18);
+      border-radius: 8px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025));
+    }
+
+    .note-card h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0;
+    }
+
+    .note-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .note-lines {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .note-lines strong {
+      color: var(--text);
+    }
+
+    .footer-strip {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-top: 18px;
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.035);
+      font-size: 0.9rem;
+    }
+
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(var(--cyan), var(--pink));
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    @media (max-width: 1120px) {
+      .layout,
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .category-list,
+      .genre-grid {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        width: min(100% - 22px, 1440px);
+        padding-top: 14px;
+      }
+
+      header,
+      .toolbar,
+      .view-tabs,
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .stat {
+        min-height: 74px;
+        padding: 10px;
+      }
+
+      .stat strong {
+        font-size: 1.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="led-rail" aria-hidden="true"></div>
+  <main class="app">
+    <header>
+      <section>
+        <p class="eyebrow">database pessoal de escuta</p>
+        <h1>Neon Music Genres</h1>
+        <p class="lead">Explore subgêneros, sorteie algo para ouvir e registre música favorita, artista, notas, humor, energia e descobertas. Tudo fica salvo neste navegador.</p>
+      </section>
+      <aside class="stats" aria-label="Resumo">
+        <div class="stat"><strong id="statGenres">0</strong><span>subgêneros</span></div>
+        <div class="stat"><strong id="statCats">0</strong><span>categorias</span></div>
+        <div class="stat"><strong id="statSaved">0</strong><span>salvos</span></div>
+      </aside>
+    </header>
+
+    <section class="toolbar" aria-label="Ferramentas">
+      <input id="searchInput" type="search" placeholder="Buscar subgênero, categoria ou anotação..." />
+      <select id="statusFilter">
+        <option value="all">Todos os status</option>
+        <option value="unheard">Ainda não ouvi</option>
+        <option value="listening">Estou ouvindo</option>
+        <option value="liked">Gostei</option>
+        <option value="favorite">Favorito</option>
+      </select>
+      <button class="primary" id="randomBtn" type="button">Sortear subgênero</button>
+      <button id="exportBtn" type="button">Exportar JSON</button>
+    </section>
+
+    <nav class="view-tabs" aria-label="Abas principais">
+      <button class="view-tab active" data-view="library" type="button">Biblioteca</button>
+      <button class="view-tab" data-view="savedNotes" type="button">Notas salvas</button>
+    </nav>
+
+    <section class="layout app-view active" data-view-panel="library">
+      <aside class="panel">
+        <div class="panel-title">
+          <h2>Categorias</h2>
+          <span class="count" id="visibleCount">0</span>
+        </div>
+        <div class="category-list" id="categoryList"></div>
+      </aside>
+
+      <section>
+        <div class="panel random-box">
+          <p class="eyebrow">sorteio neon</p>
+          <h2 class="random-name" id="randomName">Clique em sortear</h2>
+          <p class="random-meta" id="randomMeta">Escolha aleatória entre todos os subgêneros visíveis.</p>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel">
+            <div class="panel-title">
+              <h2 id="listTitle">Todos os subgêneros</h2>
+              <span class="count" id="genreCount">0</span>
+            </div>
+            <div class="genre-grid" id="genreGrid"></div>
+          </section>
+
+          <aside class="panel editor">
+            <h2 id="editorTitle">Selecione um subgênero</h2>
+            <p class="sub" id="editorSub">Clique em um card para preencher sua experiência.</p>
+
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="favorites" type="button">Favoritos</button>
+              <button class="tab" data-tab="listening" type="button">Escuta</button>
+              <button class="tab" data-tab="notes" type="button">Notas</button>
+            </div>
+
+            <form id="genreForm">
+              <section class="form-page active" data-page="favorites">
+                <label>Música favorita
+                  <input name="song" placeholder="Nome da música" />
+                </label>
+                <label>Músico / artista favorito
+                  <input name="artist" placeholder="Artista, banda, DJ..." />
+                </label>
+                <label>Álbum ou playlist
+                  <input name="album" placeholder="Álbum, EP ou playlist" />
+                </label>
+              </section>
+
+              <section class="form-page" data-page="listening">
+                <label>Status
+                  <select name="status">
+                    <option value="unheard">Ainda não ouvi</option>
+                    <option value="listening">Estou ouvindo</option>
+                    <option value="liked">Gostei</option>
+                    <option value="favorite">Favorito</option>
+                  </select>
+                </label>
+                <div class="field-row">
+                  <label>Energia
+                    <select name="energy">
+                      <option value="">Escolher</option>
+                      <option>Baixa</option>
+                      <option>Média</option>
+                      <option>Alta</option>
+                      <option>Caótica</option>
+                    </select>
+                  </label>
+                  <label>Humor
+                    <select name="mood">
+                      <option value="">Escolher</option>
+                      <option>Melancólico</option>
+                      <option>Pesado</option>
+                      <option>Relaxado</option>
+                      <option>Dançante</option>
+                      <option>Experimental</option>
+                    </select>
+                  </label>
+                </div>
+                <label>Última vez que ouvi
+                  <input name="lastHeard" type="date" />
+                </label>
+              </section>
+
+              <section class="form-page" data-page="notes">
+                <label>O que prestar atenção
+                  <input name="focus" placeholder="Bateria, timbre, letra, produção..." />
+                </label>
+                <label>Notas pessoais
+                  <textarea name="notes" placeholder="Escreva impressões, recomendações e faixas para testar."></textarea>
+                </label>
+              </section>
+
+              <div class="actions">
+                <button class="primary" id="saveBtn" type="submit">Salvar</button>
+                <button class="ghost-danger" id="clearBtn" type="button">Limpar este</button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      </section>
+    </section>
+
+    <section class="panel app-view" data-view-panel="savedNotes">
+      <div class="panel-title">
+        <h2>Notas salvas</h2>
+        <span class="count" id="savedNotesCount">0 registros</span>
+      </div>
+      <div class="notes-board">
+        <div class="notes-grid" id="savedNotesGrid"></div>
+      </div>
+    </section>
+
+    <div class="footer-strip">
+      <span>Dados salvos via localStorage.</span>
+      <span id="selectionInfo">Nenhum subgênero selecionado.</span>
+    </div>
+  </main>
+
+  <script>
+    const database = [
+      { category: "Alternative", genres: ["Art Punk", "Alternative Rock", "Britpunk", "College Rock", "Crossover Thrash", "Crust Punk", "Emotional Hardcore", "Experimental Rock", "Folk Punk", "Gothic Rock", "Grunge", "Hardcore Punk", "Hard Rock", "Indie Rock", "Lo-fi", "Musique Concrete", "New Wave", "Progressive Rock", "Punk", "Shoegaze", "Steampunk"] },
+      { category: "Anime", genres: ["Anime", "Anison", "J-Rock", "J-Synth", "J-Ska", "J-Punk"] },
+      { category: "Blues", genres: ["Acoustic Blues", "African Blues", "Blues Rock", "Blues Shouter", "British Blues", "Canadian Blues", "Chicago Blues", "Classic Blues", "Classic Female Blues", "Contemporary Blues", "Country Blues", "Dark Blues", "Delta Blues", "Detroit Blues", "Doom Blues", "Electric Blues", "Folk Blues", "Gospel Blues", "Harmonica Blues", "Hill Country Blues", "Hokum Blues", "Jazz Blues", "Jump Blues", "Kansas City Blues", "Louisiana Blues", "Memphis Blues", "Modern Blues", "New Orleans Blues", "NY Blues", "Piano Blues", "Piedmont Blues", "Punk Blues", "Ragtime Blues", "Rhythm Blues", "Soul Blues", "St. Louis Blues", "Swamp Blues", "Texas Blues", "Urban Blues", "Vaudeville", "West Coast Blues", "Zydeco"] },
+      { category: "Children's Music", genres: ["Lullabies", "Sing-Along", "Stories"] },
+      { category: "Classical", genres: ["Avant-Garde", "Ballet", "Baroque", "Cantata", "Chamber Music", "String Quartet", "Chant", "Choral", "Classical Crossover", "Concerto", "Concerto Grosso", "Contemporary Classical", "Early Music", "Expressionist", "High Classical", "Impressionist", "Mass Requiem", "Medieval", "Minimalism", "Modern Composition", "Modern Classical", "Opera", "Oratorio", "Orchestral", "Organum", "Renaissance", "Romantic", "Sonata", "Symphonic", "Symphony", "Twelve-tone", "Wedding Music"] },
+      { category: "Comedy", genres: ["Novelty", "Parody Music", "Stand-up Comedy", "Vaudeville"] },
+      { category: "Commercial", genres: ["Jingles", "TV Themes"] },
+      { category: "Country", genres: ["Alternative Country", "Americana", "Australian Country", "Bakersfield Sound", "Bluegrass", "Progressive Bluegrass", "Reactionary Bluegrass", "Blues Country", "Cajun Fiddle Tunes", "Christian Country", "Classic Country", "Close Harmony", "Contemporary Bluegrass", "Contemporary Country", "Country Gospel", "Country Pop", "Country Rap", "Country Rock", "Country Soul", "Cowboy / Western", "Cowpunk", "Dansband", "Honky Tonk", "Franco-Country", "Gulf and Western", "Hellbilly Music", "Instrumental Country", "Lubbock Sound", "Nashville Sound", "Neotraditional Country", "Outlaw Country", "Progressive", "Psychobilly", "Punkabilly", "Red Dirt", "Sertanejo", "Texas Country", "Traditional Bluegrass", "Traditional Country", "Truck-Driving Country", "Urban Cowboy", "Western Swing", "Zydeco"] },
+      { category: "Dance / EDM", genres: ["Club Dance", "Breakcore", "Breakbeat", "Breakstep", "4-Beat", "Acid Breaks", "Baltimore Club", "Big Beat", "Breakbeat Hardcore", "Broken Beat", "Florida Breaks", "Nu Skool Breaks", "Brostep", "Chillstep", "Deep House", "Dubstep", "Electro House", "Electroswing", "Future Garage", "Garage", "Glitch Hop", "Glitch Pop", "Grime", "Bouncy House", "Bouncy Techno", "Digital Hardcore", "Doomcore", "Dubstyle", "Gabber", "Happy Hardcore", "Hardstyle", "Jumpstyle", "Makina", "Speedcore", "Terrorcore", "UK Hardcore", "Hard Dance", "Hi-NRG", "Eurodance", "Horrorcore", "House", "Acid House", "Chicago House", "Diva House", "Dutch House", "Freestyle House", "French House", "Funky House", "Ghetto House", "Hardbag", "Hip House", "Italo House", "Latin House", "Minimal House", "Progressive House", "Rave Music", "Swing House", "Tech House", "Tribal House", "Tropical House", "UK Hard House", "US Garage", "Vocal House", "Jackin House", "Jungle", "Drum'n'bass", "Liquid Dub", "Regstep", "Techno", "Acid Techno", "Detroit Techno", "Free Tekno", "Ghettotech", "Minimal", "Nortec", "Schranz", "Techno-Dnb", "Technopop", "Tecno Brega", "Toytown Techno", "Trance", "Acid Trance", "Classic Trance", "Dark Psy", "Dream Trance", "Goa Trance", "Dark Psytrance", "Full on", "Psybreaks", "Psyprog", "Suomisaundi", "Hard Trance", "Progressive Trance", "Psy-Trance", "Minimal Techno", "Tech Trance", "Uplifting Trance", "Orchestral Uplifting", "Vocal Trance", "Trap"] },
+      { category: "Easy Listening", genres: ["Background", "Bop", "Elevator", "Furniture", "Lounge", "Middle of the Road", "Swing"] },
+      { category: "Electronic", genres: ["2-Step", "8-bit", "Bitpop", "Chiptune", "Ambient", "Ambient Dub", "Ambient House", "Ambient Techno", "Dark Ambient", "Drone Music", "Illbient", "Isolationism", "Lowercase", "Asian Underground", "Bassline", "Chillwave", "Game Boy", "Nintendocore", "Video Game Music", "Yorkshire Bleeps and Bass", "Crunk", "Downtempo", "Acid Jazz", "Balearic Beat", "Chill Out", "Dub Music", "Dubtronica", "Ethnic Electronica", "Moombahton", "Nu Jazz", "Trip Hop", "Drum & Bass", "Darkcore", "Darkstep", "Drumfunk", "Drumstep", "Hardstep", "Intelligent Drum and Bass", "Jump-Up", "Liquid Funk", "Neurofunk", "Oldschool Jungle", "Darkside Jungle", "Ragga Jungle", "Raggacore", "Sambass", "Techstep", "Electro", "Electro Backbeat", "Electro-Grime", "Electropop", "Electroacoustic", "Acousmatic Music", "Computer Music", "Electroacoustic Improvisation", "Field Recording", "Live Coding", "Live Electronics", "Soundscape Composition", "Tape Music", "Electronica", "Berlin School", "Electronic Art Music", "Folktronica", "Freestyle Music", "Glitch", "IDM", "Laptronica", "Skweee", "Sound Art", "Synthcore", "Electronic Rock", "Alternative Dance", "Baggy", "Madchester", "Dance-Punk", "Dance-Rock", "Dark Wave", "Electroclash", "Electronicore", "Electropunk", "Ethereal Wave", "Indietronica", "New Rave", "Space Rock", "Synthpop", "Synthpunk", "Bubblegum Dance", "Italo Dance", "Turbofolk", "Hardstyle", "Hi-NRG", "Eurobeat", "Hard NRG", "New Beat", "Industrial", "Vaporwave", "Hypnagogic", "Vektroid", "Mallsoft", "Vaportrap", "Vaporhop", "Protovapor", "UK Garage", "4x4", "Speed Garage"] },
+      { category: "Folk", genres: ["American Folk Revival", "Anti-Folk", "British Folk Revival", "Contemporary Folk", "Filk Music", "Freak Folk", "Indie Folk", "Industrial Folk", "Neofolk", "Progressive Folk", "Psychedelic Folk", "Sung Poetry", "Techno-Folk", "German Folk"] },
+      { category: "Hip-Hop / Rap", genres: ["Alternative Rap", "Avant-Garde Hip Hop", "Bounce", "Chap Hop", "Christian Hip Hop", "Conscious Hip Hop", "Country-Rap", "Grunk", "Crunkcore", "Cumbia Rap", "Dirty South", "East Coast", "Brick City Club", "Hardcore Hip Hop", "Mafioso Rap", "New Jersey Hip Hop", "Freestyle Rap", "G-Funk", "Gangsta Rap", "Golden Age", "Grime", "Hardcore Rap", "Hip-Hop", "Hip Pop", "Horrorcore", "Hyphy", "Industrial Hip Hop", "Instrumental Hip Hop", "Jazz Rap", "Latin Rap", "Low Bap", "Lyrical Hip Hop", "Merenrap", "Midwest Hip Hop", "Chicago Hip Hop", "Detroit Hip Hop", "St. Louis Hip Hop", "Twin Cities Hip Hop", "Motswako", "Nerdcore", "New Jack Swing", "New School Hip Hop", "Old School Rap", "Rap", "Trap", "Turntablism", "Underground Rap", "West Coast Rap"] },
+      { category: "Holiday", genres: ["Chanukah", "Christmas", "Christmas Children's", "Christmas Classic", "Christmas Classical", "Christmas Comedy", "Christmas Jazz", "Christmas Modern", "Christmas Pop", "Christmas R&B", "Christmas Religious", "Christmas Rock", "Easter", "Halloween", "Holiday Other", "Thanksgiving"] },
+      { category: "Industrial", genres: ["Aggrotech", "Coldwave", "Cybergrind", "Dark Electro", "Death Industrial", "Electro-Industrial", "Electronic Body Music", "Futurepop", "Industrial Metal", "Neue Deutsche Harte", "Industrial Rock", "Noise", "Japanoise", "Power Electronics", "Power Noise", "Witch House"] },
+      { category: "Inspirational / Gospel", genres: ["CCM", "Christian Metal", "Christian Pop", "Christian Rap", "Christian Rock", "Classic Christian", "Contemporary Gospel", "Gospel", "Christian & Gospel", "Praise & Worship", "Qawwali", "Southern Gospel", "Traditional Gospel"] },
+      { category: "Jazz", genres: ["Acid Jazz", "Afro-Cuban Jazz", "Avant-Garde Jazz", "Bebop", "Big Band", "Blue Note", "British Dance Band", "Cape Jazz", "Chamber Jazz", "Contemporary Jazz", "Continental Jazz", "Cool Jazz", "Crossover Jazz", "Dark Jazz", "Dixieland", "Early Jazz", "Electro Swing", "Ethio-jazz", "Ethno-Jazz", "European Free Jazz", "Free Funk", "Free Jazz", "Fusion", "Gypsy Jazz", "Hard Bop", "Indo Jazz", "Jazz Blues", "Jazz-Funk", "Jazz-Fusion", "Jazz Rap", "Jazz Rock", "Kansas City Jazz", "Latin Jazz", "M-Base Jazz", "Mainstream Jazz", "Modal Jazz", "Neo-Bop", "Neo-Swing", "Nu Jazz", "Orchestral Jazz", "Post-Bop", "Punk Jazz", "Ragtime", "Ska Jazz", "Skiffle", "Smooth Jazz", "Soul Jazz", "Swing Jazz", "Straight-Ahead Jazz", "Trad Jazz", "Third Stream", "West Coast Jazz"] },
+      { category: "Latin", genres: ["Alternativo & Rock Latino", "Argentine Tango", "Bachata", "Baithak Gana", "Baladas y Boleros", "Bolero", "Bossa Nova", "Brazilian", "Axe", "Brazilian Rock", "Brega", "Choro", "Forro", "Frevo", "Funk Carioca", "Lambada", "Maracatu", "MPB", "Musica Sertaneja", "Pagode", "Samba", "Samba Rock", "Tecnobrega", "Tropicalia", "Zouk-Lambada", "Chicha", "Criolla", "Contemporary Latin", "Cumbia", "Flamenco", "Huayno", "Joropo", "Latin Jazz", "Mambo", "Mariachi", "Merengue Tipico", "Nuevo Flamenco", "Pop Latino", "Fado", "Punta", "Punta Rock", "Ranchera", "Raices", "Reggaeton y Hip-Hop", "Regional Mexicano", "Salsa y Tropical", "Soca", "Son", "Tejano", "Timba", "Twoubadou", "Vallenato", "Zouk"] },
+      { category: "Metal", genres: ["Heavy Metal", "Speed Metal", "Thrash Metal", "Power Metal", "Death Metal", "Black Metal", "Pagan Metal", "Viking Metal", "Folk Metal", "Symphonic Metal", "Gothic Metal", "Glam Metal", "Hair Metal", "Doom Metal", "Groove Metal", "Industrial Metal", "Modern Metal", "Neoclassical Metal", "New Wave Of British Heavy Metal", "Post Metal", "Progressive Metal", "Avantgarde Metal", "Sludge", "Djent", "Drone", "Kawaii Metal", "Pirate Metal", "Nu Metal", "Math Metal", "Crossover", "Grindcore", "Hardcore", "Metalcore", "Deathcore", "Post Hardcore", "Mathcore"] },
+      { category: "New Age", genres: ["Environmental", "Healing", "Meditation", "Nature", "Relaxation", "Travel"] },
+      { category: "Pop", genres: ["Adult Contemporary", "Arab Pop", "Baroque Pop", "Britpop", "Bubblegum Pop", "Chamber Pop", "Chanson", "Christian Pop", "Classical Crossover", "Europop", "Austropop", "Balkan Pop", "French Pop", "Latin Pop", "Laiko", "Nederpop", "Russian Pop", "Dance Pop", "Dream Pop", "Electro Pop", "Iranian Pop", "Jangle Pop", "Latin Ballad", "Levenslied", "Louisiana Swamp Pop", "Mexican Pop", "Motorpop", "New Romanticism", "Orchestral Pop", "Pop Rap", "Popera", "Pop/Rock", "Pop Punk", "Power Pop", "Psychedelic Pop", "Schlager", "Soft Rock", "Sophisti-Pop", "Space Age Pop", "Sunshine Pop", "Surf Pop", "Synthpop", "Teen Pop", "Traditional Pop", "Turkish Pop", "Vispop", "Wonky Pop", "Post-Disco", "Boogie", "Dance-pop", "Progressive House", "Progressive Trance", "Disco House", "Dream House", "Space House", "Japanese House", "Bounce", "Progressive Breaks", "Progressive Drum & Bass", "Progressive Techno"] },
+      { category: "R&B / Soul", genres: ["Beach Music", "Contemporary R&B", "Disco", "Doo Wop", "Funk", "Modern Soul", "Motown", "Neo-Soul", "Northern Soul", "Psychedelic Soul", "Quiet Storm", "Soul", "Soul Blues", "Southern Soul"] },
+      { category: "Reggae", genres: ["2-Tone", "Dub", "Roots Reggae", "Reggae Fusion", "Reggae en Espanol", "Spanish Reggae", "Reggae 110", "Reggae Bultron", "Romantic Flow", "Lovers Rock", "Raggamuffin", "Ragga", "Dancehall", "Ska", "Rocksteady"] },
+      { category: "Rock", genres: ["Acid Rock", "Adult-Oriented Rock", "Afro Punk", "Adult Alternative", "Alternative Rock", "American Traditional Rock", "Anatolian Rock", "Arena Rock", "Art Rock", "Blues-Rock", "British Invasion", "Cock Rock", "Death Metal", "Black Metal", "Doom Metal", "Glam Rock", "Gothic Metal", "Grind Core", "Hair Metal", "Hard Rock", "Math Metal", "Math Rock", "Metal", "Metal Core", "Noise Rock", "Jam Bands", "Post Punk", "Post Rock", "Prog-Rock", "Art Rock", "Progressive Metal", "Psychedelic", "Rock & Roll", "Rockabilly", "Roots Rock", "Singer/Songwriter", "Southern Rock", "Spazzcore", "Stoner Metal", "Surf", "Technical Death Metal", "Tex-Mex", "Thrash Metal", "Time Lord Rock", "Trip-hop", "Yacht Rock"] },
+      { category: "Singer / Songwriter", genres: ["Alternative Folk", "Contemporary Folk", "Contemporary Singer/Songwriter", "Indie Folk", "Folk-Rock", "Love Song", "New Acoustic", "Traditional Folk"] },
+      { category: "Soundtrack", genres: ["Foreign Cinema", "Movie Soundtrack", "Musicals", "Original Score", "Soundtrack", "TV Soundtrack"] },
+      { category: "Vocal", genres: ["A cappella", "Barbershop", "Cantique", "Doo-wop", "Gregorian Chant", "Standards", "Traditional Pop", "Vocal Jazz", "Vocal Pop", "Yodel"] },
+      { category: "World", genres: ["African Heavy Metal", "African Hip Hop", "Afro-Beat", "Afro-House", "Afro-Pop", "Apala", "Benga", "Bikutsi", "Bongo Flava", "Cape Jazz", "Chimurenga", "Coupe-Decale", "Fuji Music", "Genge", "Gnawa", "Highlife", "Hiplife", "Isicathamiya", "Jit", "Juju", "Kapuka", "Kizomba", "Kuduro", "Kwaito", "Kwela", "Lingala", "Makossa", "Maloya", "Marrabenta", "Mbalax", "Mbaqanga", "Mbube", "Morna", "Museve", "Negro Spiritual", "Palm-Wine", "Rai", "Sakara", "Sega", "Seggae", "Semba", "Soukous", "Taarab", "Zouglou", "C-Pop", "CityPop", "Cantopop", "Enka", "Hong Kong English Pop", "Fijiri", "J-Pop", "Japanese Pop", "K-Pop", "Khaliji", "Kayokyoku", "Korean Pop", "Liwa", "Mandopop", "Onkyokei", "Taiwanese Pop", "T-Pop", "Sawt", "Cajun", "Calypso", "Caribbean", "Chutney", "Chutney Soca", "Compas", "Carnatic", "Celtic", "Celtic Folk", "Contemporary Celtic", "Dangdut", "Drinking Songs", "Drone", "Laiko", "Entechno", "Rebetika", "Schlager", "Hawaii", "Klezmer", "Middle East", "North America", "Ode", "Piphat", "Polka", "South Africa", "South America", "Baila", "Bhangra", "Bhojpuri", "Filmi", "Indian Pop", "Hindustani", "Indian Ghazal", "Lavani", "Luk Thung", "Luk Krung", "Manila Sound", "Morlam", "Pinoy Pop", "Pop Sunda", "Ragini", "Thai Pop", "Traditional Celtic", "Worldbeat", "Zydeco"] }
+    ];
+
+    const storageKey = "neonMusicGenreNotes";
+    const allGenres = database.flatMap(group => group.genres.map(name => ({
+      id: `${group.category}::${name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      name,
+      category: group.category
+    })));
+
+    const state = {
+      category: "all",
+      selectedId: null,
+      view: "library",
+      tab: "favorites",
+      notes: JSON.parse(localStorage.getItem(storageKey) || "{}")
+    };
+
+    const els = {
+      statGenres: document.querySelector("#statGenres"),
+      statCats: document.querySelector("#statCats"),
+      statSaved: document.querySelector("#statSaved"),
+      categoryList: document.querySelector("#categoryList"),
+      genreGrid: document.querySelector("#genreGrid"),
+      genreCount: document.querySelector("#genreCount"),
+      visibleCount: document.querySelector("#visibleCount"),
+      listTitle: document.querySelector("#listTitle"),
+      searchInput: document.querySelector("#searchInput"),
+      statusFilter: document.querySelector("#statusFilter"),
+      randomBtn: document.querySelector("#randomBtn"),
+      randomName: document.querySelector("#randomName"),
+      randomMeta: document.querySelector("#randomMeta"),
+      editorTitle: document.querySelector("#editorTitle"),
+      editorSub: document.querySelector("#editorSub"),
+      genreForm: document.querySelector("#genreForm"),
+      clearBtn: document.querySelector("#clearBtn"),
+      exportBtn: document.querySelector("#exportBtn"),
+      savedNotesCount: document.querySelector("#savedNotesCount"),
+      savedNotesGrid: document.querySelector("#savedNotesGrid"),
+      selectionInfo: document.querySelector("#selectionInfo")
+    };
+
+    function getNote(id) {
+      return state.notes[id] || { status: "unheard" };
+    }
+
+    function saveNotes() {
+      localStorage.setItem(storageKey, JSON.stringify(state.notes));
+      els.statSaved.textContent = Object.keys(state.notes).length;
+      renderSavedNotes();
+    }
+
+    function escapeHTML(value) {
+      return String(value || "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function savedEntries() {
+      return Object.entries(state.notes)
+        .map(([id, note]) => {
+          const genre = allGenres.find(item => item.id === id);
+          return genre ? { id, ...genre, note } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+    }
+
+    function buildExportData() {
+      return {
+        exportedAt: new Date().toISOString(),
+        totalSaved: savedEntries().length,
+        notes: savedEntries().map(entry => ({
+          id: entry.id,
+          genre: entry.name,
+          category: entry.category,
+          ...entry.note
+        }))
+      };
+    }
+
+    function filteredGenres() {
+      const search = els.searchInput.value.trim().toLowerCase();
+      const status = els.statusFilter.value;
+      return allGenres.filter(genre => {
+        const note = getNote(genre.id);
+        const text = [genre.name, genre.category, note.song, note.artist, note.album, note.notes, note.focus].join(" ").toLowerCase();
+        const categoryOk = state.category === "all" || genre.category === state.category;
+        const searchOk = !search || text.includes(search);
+        const statusOk = status === "all" || note.status === status;
+        return categoryOk && searchOk && statusOk;
+      });
+    }
+
+    function renderCategories() {
+      const totalButton = document.createElement("button");
+      totalButton.className = `category-button ${state.category === "all" ? "active" : ""}`;
+      totalButton.type = "button";
+      totalButton.innerHTML = `<span>Todos</span><span class="count">${allGenres.length}</span>`;
+      totalButton.addEventListener("click", () => {
+        state.category = "all";
+        render();
+      });
+
+      els.categoryList.replaceChildren(totalButton, ...database.map(group => {
+        const button = document.createElement("button");
+        button.className = `category-button ${state.category === group.category ? "active" : ""}`;
+        button.type = "button";
+        button.innerHTML = `<span>${group.category}</span><span class="count">${group.genres.length}</span>`;
+        button.addEventListener("click", () => {
+          state.category = group.category;
+          render();
+        });
+        return button;
+      }));
+    }
+
+    function statusLabel(value) {
+      return {
+        unheard: "não ouvi",
+        listening: "ouvindo",
+        liked: "gostei",
+        favorite: "favorito"
+      }[value || "unheard"];
+    }
+
+    function renderGenres() {
+      const list = filteredGenres();
+      els.genreCount.textContent = list.length;
+      els.visibleCount.textContent = `${list.length} visíveis`;
+      els.listTitle.textContent = state.category === "all" ? "Todos os subgêneros" : state.category;
+
+      if (!list.length) {
+        els.genreGrid.innerHTML = `<p class="empty">Nada encontrado com os filtros atuais.</p>`;
+        return;
+      }
+
+      els.genreGrid.replaceChildren(...list.map(genre => {
+        const note = getNote(genre.id);
+        const card = document.createElement("article");
+        card.className = `genre-card ${state.selectedId === genre.id ? "selected" : ""}`;
+        card.tabIndex = 0;
+        card.innerHTML = `
+          <h3>${genre.name}</h3>
+          <div class="tag-row">
+            <span class="tag">${genre.category}</span>
+            <span class="tag">${statusLabel(note.status)}</span>
+            ${note.song ? `<span class="tag">música salva</span>` : ""}
+          </div>
+        `;
+        card.addEventListener("click", () => selectGenre(genre.id));
+        card.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectGenre(genre.id);
+          }
+        });
+        return card;
+      }));
+    }
+
+    function selectGenre(id) {
+      state.selectedId = id;
+      const genre = allGenres.find(item => item.id === id);
+      const note = getNote(id);
+      els.editorTitle.textContent = genre.name;
+      els.editorSub.textContent = genre.category;
+      els.selectionInfo.textContent = `${genre.name} selecionado em ${genre.category}.`;
+
+      for (const element of els.genreForm.elements) {
+        if (!element.name) continue;
+        element.value = note[element.name] || (element.name === "status" ? "unheard" : "");
+      }
+
+      renderGenres();
+    }
+
+    function renderTabs() {
+      document.querySelectorAll(".tab").forEach(tab => {
+        tab.classList.toggle("active", tab.dataset.tab === state.tab);
+      });
+      document.querySelectorAll(".form-page").forEach(page => {
+        page.classList.toggle("active", page.dataset.page === state.tab);
+      });
+    }
+
+    function renderStats() {
+      els.statGenres.textContent = allGenres.length;
+      els.statCats.textContent = database.length;
+      els.statSaved.textContent = Object.keys(state.notes).length;
+    }
+
+    function renderSavedNotes() {
+      const entries = savedEntries();
+      els.savedNotesCount.textContent = `${entries.length} registros`;
+
+      if (!entries.length) {
+        els.savedNotesGrid.innerHTML = `<p class="empty">Nenhuma nota salva ainda. Salve um subgênero para ele aparecer aqui.</p>`;
+        return;
+      }
+
+      els.savedNotesGrid.replaceChildren(...entries.map(entry => {
+        const note = entry.note;
+        const card = document.createElement("article");
+        card.className = "note-card";
+        card.innerHTML = `
+          <div>
+            <h3>${escapeHTML(entry.name)}</h3>
+            <div class="tag-row">
+              <span class="tag">${escapeHTML(entry.category)}</span>
+              <span class="tag">${escapeHTML(statusLabel(note.status))}</span>
+            </div>
+          </div>
+          <div class="note-lines">
+            ${note.song ? `<span><strong>Música:</strong> ${escapeHTML(note.song)}</span>` : ""}
+            ${note.artist ? `<span><strong>Artista:</strong> ${escapeHTML(note.artist)}</span>` : ""}
+            ${note.album ? `<span><strong>Álbum/playlist:</strong> ${escapeHTML(note.album)}</span>` : ""}
+            ${note.energy ? `<span><strong>Energia:</strong> ${escapeHTML(note.energy)}</span>` : ""}
+            ${note.mood ? `<span><strong>Humor:</strong> ${escapeHTML(note.mood)}</span>` : ""}
+            ${note.lastHeard ? `<span><strong>Última escuta:</strong> ${escapeHTML(note.lastHeard)}</span>` : ""}
+            ${note.focus ? `<span><strong>Foco:</strong> ${escapeHTML(note.focus)}</span>` : ""}
+          </div>
+          ${note.notes ? `<p>${escapeHTML(note.notes)}</p>` : ""}
+          <button type="button" data-edit-note="${entry.id}">Editar registro</button>
+        `;
+        card.querySelector("[data-edit-note]").addEventListener("click", () => {
+          state.view = "library";
+          state.category = entry.category;
+          renderViewTabs();
+          render();
+          selectGenre(entry.id);
+        });
+        return card;
+      }));
+    }
+
+    function renderViewTabs() {
+      document.querySelectorAll(".view-tab").forEach(tab => {
+        tab.classList.toggle("active", tab.dataset.view === state.view);
+      });
+      document.querySelectorAll(".app-view").forEach(panel => {
+        panel.classList.toggle("active", panel.dataset.viewPanel === state.view);
+      });
+    }
+
+    function render() {
+      renderCategories();
+      renderGenres();
+      renderStats();
+      renderSavedNotes();
+    }
+
+    function randomGenre() {
+      const list = filteredGenres();
+      if (!list.length) return;
+      const genre = list[Math.floor(Math.random() * list.length)];
+      state.category = genre.category;
+      els.randomName.textContent = genre.name;
+      els.randomMeta.textContent = `${genre.category} · agora é só escolher uma faixa e registrar a escuta.`;
+      selectGenre(genre.id);
+      render();
+    }
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        state.tab = tab.dataset.tab;
+        renderTabs();
+      });
+    });
+
+    document.querySelectorAll(".view-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        state.view = tab.dataset.view;
+        renderViewTabs();
+        renderSavedNotes();
+      });
+    });
+
+    els.searchInput.addEventListener("input", renderGenres);
+    els.statusFilter.addEventListener("change", renderGenres);
+    els.randomBtn.addEventListener("click", randomGenre);
+
+    els.genreForm.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!state.selectedId) return;
+      const data = Object.fromEntries(new FormData(els.genreForm).entries());
+      state.notes[state.selectedId] = data;
+      saveNotes();
+      renderGenres();
+      els.selectionInfo.textContent = "Registro salvo e disponível na aba Notas salvas.";
+    });
+
+    els.clearBtn.addEventListener("click", () => {
+      if (!state.selectedId) return;
+      delete state.notes[state.selectedId];
+      saveNotes();
+      selectGenre(state.selectedId);
+    });
+
+    els.exportBtn.addEventListener("click", () => {
+      const payload = JSON.stringify(buildExportData(), null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "neon-music-genres-notas.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      els.exportBtn.textContent = "JSON baixado";
+      setTimeout(() => { els.exportBtn.textContent = "Exportar JSON"; }, 1400);
+    });
+
+    renderTabs();
+    renderViewTabs();
+    render();
+  </script>
+</body>
+</html>
